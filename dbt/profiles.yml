@@ -1,0 +1,7 @@
+ledgerflow:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('LEDGERFLOW_DATA', '../data') }}/warehouse.duckdb"
+      threads: 4

@@ -1,0 +1,54 @@
+version: 2
+
+models:
+  - name: stg_payment_events
+    description: Validated, de-duplicated payment events from the Spark silver layer.
+    columns:
+      - name: event_id
+        tests: [unique, not_null]
+      - name: event_type
+        tests:
+          - accepted_values:
+              arguments:
+                values: [AUTHORIZED, CAPTURED, REFUNDED, FAILED]
+      - name: amount_usd
+        tests: [not_null]
+
+  - name: stg_merchants
+    columns:
+      - name: merchant_id
+        tests: [unique, not_null]
+
+  - name: fct_transactions
+    description: One row per transaction with its lifecycle state and USD amounts.
+    columns:
+      - name: txn_id
+        tests: [unique, not_null]
+      - name: merchant_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_merchants')
+                field: merchant_id
+      - name: status
+        tests:
+          - accepted_values:
+              arguments:
+                values: [AUTHORIZED_ONLY, CAPTURED, PARTIALLY_REFUNDED, REFUNDED, FAILED]
+
+  - name: dim_merchants
+    columns:
+      - name: merchant_id
+        tests: [unique, not_null]
+
+  - name: merchant_daily_revenue
+    tests:
+      - unique_combination:
+          arguments:
+            columns: [txn_date, merchant_id]
+
+  - name: merchant_risk_alerts
+    columns:
+      - name: alert_type
+        tests: [not_null]
